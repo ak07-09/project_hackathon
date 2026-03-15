@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SplitWise – Smart Expense Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #f4f1ec;
+    --surface: #fffef9;
+    --surface2: #f0ede5;
+    --border: #e0dbd0;
+    --border2: #cdc8bb;
+    --text: #1a1814;
+    --text2: #5c5750;
+    --text3: #9a9387;
+    --accent: #2d5a3d;
+    --accent-light: #e8f5ec;
+    --accent-mid: #4a8c60;
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --amber: #c07c1a;
+    --amber-light: #fef6e4;
+    --blue: #1a4a8c;
+    --blue-light: #e8f0fb;
+    --purple: #5a3d8c;
+    --purple-light: #f0ecfb;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 20px rgba(0,0,0,0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* ── Layout ── */
+  .app-shell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 10;
+    overflow-y: auto;
+  }
+
+  .main-content {
+    margin-left: 260px;
+    flex: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Sidebar ── */
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text3); font-size: 12px; display: block; margin-top: 2px; font-weight: 400; }
+
+  .nav-section { padding: 16px 12px 0; }
+  .nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 0 8px 8px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text2);
+    transition: all 0.15s;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); }
+  .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+
+  .groups-list { padding: 8px 12px; }
+  .group-chip {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text2);
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+  .group-chip:hover { background: var(--bg); }
+  .group-chip.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .group-avatar {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .group-chip .meta { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-new-group {
+    width: 100%;
+    padding: 10px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-new-group:hover { opacity: 0.9; }
+
+  /* ── Top bar ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .topbar h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    flex: 1;
+  }
+  .topbar .tab-pills {
+    display: flex; gap: 4px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+  .tab-pill {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text2);
+    border: none;
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .tab-pill.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+  /* ── Content area ── */
+  .content-area { padding: 28px 32px; flex: 1; }
+
+  /* ── Stats bar ── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .stat-card .stat-label { font-size: 12px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat-card .stat-val { font-size: 24px; font-weight: 600; margin-top: 4px; font-family: 'Syne', sans-serif; }
+  .stat-card .stat-val.green { color: var(--accent); }
+  .stat-card .stat-val.red { color: var(--red); }
+  .stat-card .stat-val.amber { color: var(--amber); }
+
+  /* ── Section header ── */
+  .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .section-header h3 { font-size: 16px; font-weight: 600; flex: 1; }
+  .btn {
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-danger { background: var(--red-light); color: var(--red); border-color: #f0c0bb; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* ── Members grid ── */
+  .members-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+  .member-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    padding: 6px 14px 6px 6px;
+    font-size: 13px;
+  }
+  .member-avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .member-remove {
+    margin-left: 4px;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    border: none; background: none;
+    padding: 0; 
+  }
+  .member-remove:hover { color: var(--red); }
+
+  /* ── Expenses table ── */
+  .expense-list { display: flex; flex-direction: column; gap: 8px; }
+  .expense-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.15s;
+  }
+  .expense-row:hover { border-color: var(--border2); }
+  .expense-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+  .expense-info h4 { font-size: 14px; font-weight: 500; }
+  .expense-info .meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .expense-splits { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .split-chip {
+    font-size: 11px;
+    background: var(--bg);
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: var(--text2);
+  }
+  .expense-amount { font-size: 17px; font-weight: 600; text-align: right; }
+  .expense-amount .payer { font-size: 11px; color: var(--text3); font-weight: 400; margin-top: 2px; }
+  .expense-actions { display: flex; gap: 6px; }
+
+  /* ── Filter bar ── */
+  .filter-bar {
+    display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .filter-select {
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .filter-input {
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+  }
+
+  /* ── Settlement ── */
+  .settlement-section { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .balance-table { width: 100%; border-collapse: collapse; }
+  .balance-table th {
+    font-size: 11px; font-weight: 600; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 0 0 10px; text-align: left;
+  }
+  .balance-table td { padding: 10px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .balance-table td:last-child { text-align: right; font-weight: 500; }
+  .positive { color: var(--accent); }
+  .negative { color: var(--red); }
+
+  .settlement-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .settlement-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+
+  .txn-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .txn-row:last-child { border-bottom: none; }
+  .txn-from { font-weight: 500; }
+  .txn-arrow { color: var(--text3); }
+  .txn-to { font-weight: 500; }
+  .txn-amount {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--accent);
+    font-size: 14px;
+  }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(20,18,14,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 28px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: var(--shadow-md);
+    transform: translateY(8px);
+    transition: transform 0.2s;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text2); letter-spacing: 0.04em; display: block; margin-bottom: 6px; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent-mid); }
+  .form-textarea { resize: vertical; min-height: 70px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .member-checkboxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .member-checkbox {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    transition: border-color 0.15s;
+  }
+  .member-checkbox input { cursor: pointer; accent-color: var(--accent); }
+  .member-checkbox.selected { border-color: var(--accent-mid); background: var(--accent-light); }
+
+  /* ── Category colors ── */
+  .cat-FOOD { background: #fef3e2; }
+  .cat-TRANSPORT { background: #e8f0fb; }
+  .cat-ACCOMMODATION { background: #f0ecfb; }
+  .cat-ENTERTAINMENT { background: #fdecea; }
+  .cat-SHOPPING { background: #fef6e4; }
+  .cat-UTILITIES { background: #e8f5ec; }
+  .cat-MEDICAL { background: #fee8f0; }
+  .cat-OTHER { background: #f0ede5; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text3);
+  }
+  .empty-state .icon { font-size: 36px; margin-bottom: 12px; }
+  .empty-state h4 { font-size: 15px; color: var(--text2); margin-bottom: 6px; }
+  .empty-state p { font-size: 13px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--text);
+    color: white;
+    padding: 12px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── No group selected ── */
+  .landing {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: var(--text3); text-align: center; gap: 16px;
+    padding: 40px;
+  }
+  .landing .big-icon { font-size: 64px; }
+  .landing h2 { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; color: var(--text2); }
+  .landing p { font-size: 14px; max-width: 320px; }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .badge-green { background: var(--accent-light); color: var(--accent); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-amber { background: var(--amber-light); color: var(--amber); }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-purple { background: var(--purple-light); color: var(--purple); }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 200px; }
+    .main-content { margin-left: 200px; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .settlement-section { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <h1>SplitEase</h1>
+      <span>Smart expense manager</span>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <button class="nav-item active" onclick="setGlobalView('dashboard')">
+        <span class="icon">⊞</span> Dashboard
+      </button>
+    </div>
+
+    <div class="nav-section" style="margin-top:16px;">
+      <div class="nav-label">My Groups</div>
+    </div>
+    <div class="groups-list" id="sidebar-groups"></div>
+
+    <div class="sidebar-footer">
+      <button class="btn-new-group" onclick="openGroupModal()">+ New Group</button>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <div class="main-content" id="main-content">
+    <div class="landing" id="landing-view">
+      <div class="big-icon">💰</div>
+      <h2>Manage expenses together</h2>
+      <p>Create a group, add members, and start tracking shared expenses with automatic settlement calculations.</p>
+      <button class="btn btn-primary" onclick="openGroupModal()">Create your first group</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Group Modal ── -->
+<div class="modal-overlay" id="group-modal">
+  <div class="modal">
+    <h3 id="group-modal-title">New Group</h3>
+    <div class="form-group">
+      <label class="form-label">Group Name *</label>
+      <input class="form-input" id="gm-name" placeholder="e.g. Goa Trip 2025" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-textarea" id="gm-desc" placeholder="What's this group for?"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category *</label>
+      <select class="form-select" id="gm-cat">
+        <option value="TRIP">✈️ Trip</option>
+        <option value="HOME">🏠 Home / Flat</option>
+        <option value="EVENT">🎉 Event</option>
+        <option value="TEAM">👥 Team</option>
+        <option value="OTHER">📦 Other</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('group-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGroup()">Create Group</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Member Modal ── -->
+<div class="modal-overlay" id="member-modal">
+  <div class="modal">
+    <h3>Add Member</h3>
+    <div class="form-group">
+      <label class="form-label">Name *</label>
+      <input class="form-input" id="mm-name" placeholder="e.g. Priya" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email (optional)</label>
+      <input class="form-input" id="mm-email" type="email" placeholder="priya@email.com" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('member-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMember()">Add Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Expense Modal ── -->
+<div class="modal-overlay" id="expense-modal">
+  <div class="modal">
+    <h3>Add Expense</h3>
+    <div class="form-group">
+      <label class="form-label">Description *</label>
+      <input class="form-input" id="em-desc" placeholder="e.g. Dinner at beach shack" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Amount (₹) *</label>
+        <input class="form-input" id="em-amount" type="number" min="0.01" step="0.01" placeholder="0.00" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" id="em-date" type="date" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="em-cat">
+          <option value="FOOD">🍽️ Food</option>
+          <option value="TRANSPORT">🚗 Transport</option>
+          <option value="ACCOMMODATION">🏨 Accommodation</option>
+          <option value="ENTERTAINMENT">🎭 Entertainment</option>
+          <option value="SHOPPING">🛍️ Shopping</option>
+          <option value="UTILITIES">💡 Utilities</option>
+          <option value="MEDICAL">🏥 Medical</option>
+          <option value="OTHER">📦 Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Paid by *</label>
+        <select class="form-select" id="em-paidby"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Split type</label>
+      <select class="form-select" id="em-splittype" onchange="renderSplitOptions()">
+        <option value="EQUAL">Equal split</option>
+        <option value="EXACT">Exact amounts</option>
+        <option value="PERCENTAGE">By percentage</option>
+      </select>
+    </div>
+    <div class="form-group" id="em-members-group">
+      <label class="form-label">Split among</label>
+      <div class="member-checkboxes" id="em-member-checkboxes"></div>
+    </div>
+    <div id="em-exact-group" style="display:none">
+      <label class="form-label">Exact amounts (₹)</label>
+      <div id="em-exact-inputs"></div>
+    </div>
+    <div id="em-pct-group" style="display:none">
+      <label class="form-label">Percentages (%)</label>
+      <div id="em-pct-inputs"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('expense-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">Add Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+const API = 'http://localhost:8080/api';
+let state = {
+  groups: [],
+  currentGroupId: null,
+  currentTab: 'expenses',
+  expenses: [],
+  members: [],
+  settlement: null,
+  filterCategory: '',
+  filterStart: '',
+  filterEnd: '',
+};
+
+// ── Mock mode (when backend not running) ────────────────────────────────────
+let mockMode = false; // Set to false when backend is running
+let mockData = {
+  groups: [
+    { id: 1, name: 'Goa Trip 2024', description: 'Friends trip to Goa', category: 'TRIP', createdAt: '2024-11-01T10:00:00', memberCount: 4, expenseCount: 4, totalAmount: 21600 },
+    { id: 2, name: 'Flat Expenses', description: 'Monthly shared apartment costs', category: 'HOME', createdAt: '2024-10-15T09:00:00', memberCount: 3, expenseCount: 2, totalAmount: 32100 },
+  ],
+  members: {
+    1: [
+      { id: 1, name: 'Alice', email: 'alice@example.com', groupId: 1 },
+      { id: 2, name: 'Bob', email: 'bob@example.com', groupId: 1 },
+      { id: 3, name: 'Carol', email: 'carol@example.com', groupId: 1 },
+      { id: 4, name: 'Dave', email: 'dave@example.com', groupId: 1 },
+    ],
+    2: [
+      { id: 5, name: 'Sam', email: 'sam@example.com', groupId: 2 },
+      { id: 6, name: 'Puja', email: 'puja@example.com', groupId: 2 },
+      { id: 7, name: 'Raj', email: 'raj@example.com', groupId: 2 },
+    ],
+  },
+  expenses: {
+    1: [
+      { id: 1, description: 'Hotel booking', amount: 12000, category: 'ACCOMMODATION', paidByName: 'Alice', paidByMemberId: 1, splitType: 'EQUAL', expenseDate: '2024-11-05', splits: [{memberId:1,memberName:'Alice',shareAmount:3000},{memberId:2,memberName:'Bob',shareAmount:3000},{memberId:3,memberName:'Carol',shareAmount:3000},{memberId:4,memberName:'Dave',shareAmount:3000}] },
+      { id: 2, description: 'Cab to airport', amount: 1600, category: 'TRANSPORT', paidByName: 'Bob', paidByMemberId: 2, splitType: 'EQUAL', expenseDate: '2024-11-05', splits: [{memberId:1,memberName:'Alice',shareAmount:400},{memberId:2,memberName:'Bob',shareAmount:400},{memberId:3,memberName:'Carol',shareAmount:400},{memberId:4,memberName:'Dave',shareAmount:400}] },
+      { id: 3, description: 'Beach dinner', amount: 3200, category: 'FOOD', paidByName: 'Carol', paidByMemberId: 3, splitType: 'EQUAL', expenseDate: '2024-11-07', splits: [{memberId:1,memberName:'Alice',shareAmount:800},{memberId:2,memberName:'Bob',shareAmount:800},{memberId:3,memberName:'Carol',shareAmount:800},{memberId:4,memberName:'Dave',shareAmount:800}] },
+      { id: 4, description: 'Water sports', amount: 4800, category: 'ENTERTAINMENT', paidByName: 'Dave', paidByMemberId: 4, splitType: 'EQUAL', expenseDate: '2024-11-08', splits: [{memberId:1,memberName:'Alice',shareAmount:1200},{memberId:2,memberName:'Bob',shareAmount:1200},{memberId:3,memberName:'Carol',shareAmount:1200},{memberId:4,memberName:'Dave',shareAmount:1200}] },
+    ],
+    2: [
+      { id: 5, description: 'March Rent', amount: 30000, category: 'UTILITIES', paidByName: 'Sam', paidByMemberId: 5, splitType: 'EQUAL', expenseDate: '2024-11-01', splits: [{memberId:5,memberName:'Sam',shareAmount:10000},{memberId:6,memberName:'Puja',shareAmount:10000},{memberId:7,memberName:'Raj',shareAmount:10000}] },
+      { id: 6, description: 'Electricity bill', amount: 2100, category: 'UTILITIES', paidByName: 'Puja', paidByMemberId: 6, splitType: 'EQUAL', expenseDate: '2024-11-04', splits: [{memberId:5,memberName:'Sam',shareAmount:700},{memberId:6,memberName:'Puja',shareAmount:700},{memberId:7,memberName:'Raj',shareAmount:700}] },
+    ],
+  },
+  nextId: { group: 3, member: 8, expense: 7 },
+};
+
+// ─── Mock API ──────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  if (mockMode) return mockApi(method, path, body);
+  try {
+    const res = await fetch(API + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    if (res.status === 204) return null;
+    return res.json();
+  } catch (e) {
+    showToast('API error: ' + e.message);
+    throw e;
+  }
+}
+
+function mockApi(method, path, body) {
+  const parts = path.split('/').filter(Boolean); // ['groups','1','expenses',...]
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+
+  return (async () => {
+    await delay(80);
+
+    // Groups
+    if (path === '/groups' && method === 'GET') return [...mockData.groups];
+    if (path === '/groups' && method === 'POST') {
+      const g = { id: mockData.nextId.group++, ...body, createdAt: new Date().toISOString(), memberCount: 0, expenseCount: 0, totalAmount: 0 };
+      mockData.groups.push(g);
+      mockData.members[g.id] = [];
+      mockData.expenses[g.id] = [];
+      return g;
+    }
+    if (method === 'DELETE' && parts[1] && !parts[2]) {
+      const gid = +parts[1];
+      mockData.groups = mockData.groups.filter(g => g.id !== gid);
+      delete mockData.members[gid];
+      delete mockData.expenses[gid];
+      return null;
+    }
+
+    // Members
+    if (parts[2] === 'members' && method === 'GET') return mockData.members[+parts[1]] || [];
+    if (parts[2] === 'members' && method === 'POST') {
+      const gid = +parts[1];
+      const m = { id: mockData.nextId.member++, name: body.name, email: body.email || '', groupId: gid, joinedAt: new Date().toISOString() };
+      mockData.members[gid].push(m);
+      const g = mockData.groups.find(x => x.id === gid);
+      if (g) g.memberCount++;
+      return m;
+    }
+    if (parts[2] === 'members' && parts[3] && method === 'DELETE') {
+      const gid = +parts[1], mid = +parts[3];
+      mockData.members[gid] = mockData.members[gid].filter(m => m.id !== mid);
+      const g = mockData.groups.find(x => x.id === gid);
+      if (g) g.memberCount--;
+      return null;
+    }
+
+    // Expenses
+    if (parts[2] === 'expenses' && method === 'GET') {
+      let exps = [...(mockData.expenses[+parts[1]] || [])];
+      if (body?.category) exps = exps.filter(e => e.category === body.category);
+      return exps.sort((a,b) => b.expenseDate.localeCompare(a.expenseDate));
+    }
+    if (parts[2] === 'expenses' && method === 'POST') {
+      const gid = +parts[1];
+      const members = mockData.members[gid];
+      const payer = members.find(m => m.id === body.paidByMemberId);
+      let splits = [];
+      const selectedIds = body.memberIds || members.map(m => m.id);
+      if (body.splitType === 'EQUAL') {
+        const share = +(body.amount / selectedIds.length).toFixed(2);
+        splits = selectedIds.map(mid => ({ memberId: mid, memberName: members.find(m=>m.id===mid)?.name||'', shareAmount: share }));
+      } else if (body.splitType === 'EXACT') {
+        splits = body.exactSplits.map(s => ({ memberId: s.memberId, memberName: members.find(m=>m.id===s.memberId)?.name||'', shareAmount: s.value }));
+      } else {
+        splits = body.percentageSplits.map(s => ({ memberId: s.memberId, memberName: members.find(m=>m.id===s.memberId)?.name||'', shareAmount: +(body.amount * s.value / 100).toFixed(2), sharePercentage: s.value }));
+      }
+      const exp = { id: mockData.nextId.expense++, description: body.description, amount: +body.amount, category: body.category, paidByName: payer?.name||'', paidByMemberId: body.paidByMemberId, splitType: body.splitType, expenseDate: body.expenseDate || new Date().toISOString().slice(0,10), createdAt: new Date().toISOString(), splits };
+      mockData.expenses[gid].unshift(exp);
+      const g = mockData.groups.find(x => x.id === gid);
+      if (g) { g.expenseCount++; g.totalAmount = (g.totalAmount||0) + +body.amount; }
+      return exp;
+    }
+    if (parts[2] === 'expenses' && parts[3] && method === 'DELETE') {
+      const gid = +parts[1], eid = +parts[3];
+      const exp = mockData.expenses[gid].find(e => e.id === eid);
+      mockData.expenses[gid] = mockData.expenses[gid].filter(e => e.id !== eid);
+      const g = mockData.groups.find(x => x.id === gid);
+      if (g && exp) { g.expenseCount--; g.totalAmount = Math.max(0, g.totalAmount - exp.amount); }
+      return null;
+    }
+
+    // Settlement
+    if (parts[2] === 'settlement' && method === 'GET') {
+      const gid = +parts[1];
+      const members = mockData.members[gid] || [];
+      const expenses = mockData.expenses[gid] || [];
+      const netBalance = {};
+      const totalPaid = {}, totalOwed = {};
+      members.forEach(m => { netBalance[m.id] = 0; totalPaid[m.id] = 0; totalOwed[m.id] = 0; });
+      let totalExpenses = 0;
+      expenses.forEach(exp => {
+        totalExpenses += exp.amount;
+        totalPaid[exp.paidByMemberId] = (totalPaid[exp.paidByMemberId]||0) + exp.amount;
+        netBalance[exp.paidByMemberId] = (netBalance[exp.paidByMemberId]||0) + exp.amount;
+        exp.splits.forEach(s => {
+          totalOwed[s.memberId] = (totalOwed[s.memberId]||0) + s.shareAmount;
+          netBalance[s.memberId] = (netBalance[s.memberId]||0) - s.shareAmount;
+        });
+      });
+      const balances = members.map(m => ({
+        memberId: m.id, memberName: m.name,
+        totalPaid: totalPaid[m.id]||0,
+        totalOwed: totalOwed[m.id]||0,
+        netBalance: +(netBalance[m.id]||0).toFixed(2),
+      }));
+      // Greedy settlement
+      const settlements = [];
+      const cred = balances.filter(b => b.netBalance > 0).map(b=>({...b}));
+      const debt = balances.filter(b => b.netBalance < 0).map(b=>({...b}));
+      let ci=0, di=0;
+      while (ci<cred.length && di<debt.length) {
+        const amt = Math.min(cred[ci].netBalance, -debt[di].netBalance);
+        if (amt > 0.01) {
+          settlements.push({ fromMemberId: debt[di].memberId, fromMemberName: debt[di].memberName, toMemberId: cred[ci].memberId, toMemberName: cred[ci].memberName, amount: +amt.toFixed(2) });
+        }
+        cred[ci].netBalance -= amt; debt[di].netBalance += amt;
+        if (cred[ci].netBalance < 0.01) ci++;
+        if (debt[di].netBalance > -0.01) di++;
+      }
+      return { groupId: gid, groupName: mockData.groups.find(g=>g.id===gid)?.name||'', totalExpenses, balances, settlements };
+    }
+  })();
+}
+
+// ─── Helpers ───────────────────────────────────────────────────────────────
+const catEmoji = { FOOD:'🍽️', TRANSPORT:'🚗', ACCOMMODATION:'🏨', ENTERTAINMENT:'🎭', SHOPPING:'🛍️', UTILITIES:'💡', MEDICAL:'🏥', OTHER:'📦' };
+const catLabels = { FOOD:'Food', TRANSPORT:'Transport', ACCOMMODATION:'Accommodation', ENTERTAINMENT:'Entertainment', SHOPPING:'Shopping', UTILITIES:'Utilities', MEDICAL:'Medical', OTHER:'Other' };
+const groupEmoji = { TRIP:'✈️', HOME:'🏠', EVENT:'🎉', TEAM:'👥', OTHER:'📦' };
+const avatarColors = ['#4a8c60','#1a4a8c','#8c4a1a','#5a3d8c','#8c1a4a','#1a7a8c'];
+
+function avatarColor(name, i) {
+  const idx = i !== undefined ? i : name.charCodeAt(0) % avatarColors.length;
+  return avatarColors[idx % avatarColors.length];
+}
+
+function initials(name) {
+  return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+}
+
+function fmt(n) {
+  return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); });
+});
+
+// ─── Group CRUD ─────────────────────────────────────────────────────────────
+function openGroupModal() {
+  document.getElementById('gm-name').value = '';
+  document.getElementById('gm-desc').value = '';
+  document.getElementById('gm-cat').value = 'TRIP';
+  openModal('group-modal');
+}
+
+async function saveGroup() {
+  const name = document.getElementById('gm-name').value.trim();
+  if (!name) { showToast('Group name is required'); return; }
+  const group = await api('POST', '/groups', {
+    name,
+    description: document.getElementById('gm-desc').value.trim(),
+    category: document.getElementById('gm-cat').value,
+  });
+  closeModal('group-modal');
+  await loadGroups();
+  selectGroup(group.id);
+  showToast('Group created!');
+}
+
+async function loadGroups() {
+  state.groups = await api('GET', '/groups') || [];
+  renderSidebar();
+  if (state.currentGroupId) {
+    const g = state.groups.find(g => g.id === state.currentGroupId);
+    if (g) updateTopbar(g);
+  }
+}
+
+async function deleteGroup(id) {
+  if (!confirm('Delete this group and all its data?')) return;
+  await api('DELETE', `/groups/${id}`);
+  if (state.currentGroupId === id) {
+    state.currentGroupId = null;
+    showLanding();
+  }
+  await loadGroups();
+  showToast('Group deleted');
+}
+
+// ─── Sidebar ───────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const el = document.getElementById('sidebar-groups');
+  el.innerHTML = '';
+  if (!state.groups.length) {
+    el.innerHTML = '<div style="padding:8px 12px;font-size:12px;color:var(--text3)">No groups yet</div>';
+    return;
+  }
+  state.groups.forEach(g => {
+    const div = document.createElement('div');
+    div.className = 'group-chip' + (g.id === state.currentGroupId ? ' active' : '');
+    div.innerHTML = `
+      <div class="group-avatar" style="background:var(--accent-light);color:var(--accent)">${groupEmoji[g.category]||'📦'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.name}</div>
+        <div class="meta">${g.memberCount} members · ${g.expenseCount} expenses</div>
+      </div>
+    `;
+    div.onclick = () => selectGroup(g.id);
+    el.appendChild(div);
+  });
+}
+
+// ─── Group view ─────────────────────────────────────────────────────────────
+async function selectGroup(id) {
+  state.currentGroupId = id;
+  state.currentTab = 'expenses';
+  renderSidebar();
+
+  const g = state.groups.find(g => g.id === id);
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="topbar">
+      <div>
+        <h2>${groupEmoji[g.category]||'📦'} ${g.name}</h2>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px">${g.description || catLabels[g.category]||''}</div>
+      </div>
+      <div class="tab-pills">
+        <button class="tab-pill active" id="tab-expenses" onclick="switchTab('expenses')">Expenses</button>
+        <button class="tab-pill" id="tab-members" onclick="switchTab('members')">Members</button>
+        <button class="tab-pill" id="tab-settlement" onclick="switchTab('settlement')">Settlement</button>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteGroup(${g.id})">Delete group</button>
+    </div>
+    <div class="content-area" id="tab-content"></div>
+  `;
+
+  await Promise.all([loadMembers(), loadExpenses()]);
+  renderStats(g);
+  renderExpensesTab();
+}
+
+function switchTab(tab) {
+  state.currentTab = tab;
+  ['expenses','members','settlement'].forEach(t => {
+    document.getElementById('tab-' + t)?.classList.toggle('active', t === tab);
+  });
+  if (tab === 'expenses') renderExpensesTab();
+  else if (tab === 'members') renderMembersTab();
+  else if (tab === 'settlement') renderSettlementTab();
+}
+
+function showLanding() {
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="landing">
+      <div class="big-icon">💰</div>
+      <h2>Manage expenses together</h2>
+      <p>Create a group, add members, and start tracking shared expenses with automatic settlement calculations.</p>
+      <button class="btn btn-primary" onclick="openGroupModal()">Create your first group</button>
+    </div>
+  `;
+}
+
+function setGlobalView(view) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  showLanding();
+}
+
+// ─── Stats ──────────────────────────────────────────────────────────────────
+function renderStats(group) {
+  const content = document.getElementById('tab-content');
+  const stats = document.createElement('div');
+  stats.className = 'stats-row';
+  stats.id = 'stats-row';
+  const perPerson = group.memberCount > 0 ? (group.totalAmount / group.memberCount) : 0;
+  stats.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Total Spent</div>
+      <div class="stat-val amber">${fmt(group.totalAmount)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Members</div>
+      <div class="stat-val">${group.memberCount}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Expenses</div>
+      <div class="stat-val">${group.expenseCount}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Per Person</div>
+      <div class="stat-val green">${fmt(perPerson)}</div>
+    </div>
+  `;
+  content.prepend(stats);
+}
+
+// ─── Members Tab ────────────────────────────────────────────────────────────
+async function loadMembers() {
+  state.members = await api('GET', `/groups/${state.currentGroupId}/members`) || [];
+}
+
+function renderMembersTab() {
+  const content = document.getElementById('tab-content');
+  const statsEl = document.getElementById('stats-row');
+  content.innerHTML = '';
+  if (statsEl) content.appendChild(statsEl);
+
+  const section = document.createElement('div');
+  section.innerHTML = `
+    <div class="section-header">
+      <h3>Members (${state.members.length})</h3>
+      <button class="btn btn-primary" onclick="openMemberModal()">+ Add Member</button>
+    </div>
+    <div class="members-grid" id="members-grid"></div>
+  `;
+  content.appendChild(section);
+
+  const grid = document.getElementById('members-grid');
+  if (!state.members.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="icon">👥</div><h4>No members yet</h4><p>Add members to split expenses</p></div>';
+    return;
+  }
+  state.members.forEach((m, i) => {
+    const div = document.createElement('div');
+    div.className = 'member-badge';
+    div.innerHTML = `
+      <div class="member-avatar" style="background:${avatarColor(m.name,i)}22;color:${avatarColor(m.name,i)};font-size:10px;font-weight:700">${initials(m.name)}</div>
+      <div>
+        <div style="font-weight:500">${m.name}</div>
+        ${m.email ? `<div style="font-size:11px;color:var(--text3)">${m.email}</div>` : ''}
+      </div>
+      <button class="member-remove" onclick="removeMember(${m.id})" title="Remove">✕</button>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function openMemberModal() {
+  document.getElementById('mm-name').value = '';
+  document.getElementById('mm-email').value = '';
+  openModal('member-modal');
+}
+
+async function saveMember() {
+  const name = document.getElementById('mm-name').value.trim();
+  if (!name) { showToast('Name is required'); return; }
+  await api('POST', `/groups/${state.currentGroupId}/members`, { name, email: document.getElementById('mm-email').value.trim() });
+  closeModal('member-modal');
+  await loadMembers();
+  await loadGroups();
+  renderMembersTab();
+  showToast('Member added!');
+}
+
+async function removeMember(mid) {
+  if (!confirm('Remove this member?')) return;
+  await api('DELETE', `/groups/${state.currentGroupId}/members/${mid}`);
+  await loadMembers();
+  await loadGroups();
+  renderMembersTab();
+  showToast('Member removed');
+}
+
+// ─── Expenses Tab ───────────────────────────────────────────────────────────
+async function loadExpenses() {
+  state.expenses = await api('GET', `/groups/${state.currentGroupId}/expenses`) || [];
+}
+
+function renderExpensesTab() {
+  const content = document.getElementById('tab-content');
+  const statsEl = document.getElementById('stats-row');
+  content.innerHTML = '';
+  if (statsEl) content.appendChild(statsEl);
+
+  const section = document.createElement('div');
+  section.innerHTML = `
+    <div class="section-header">
+      <h3>Expenses</h3>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="clearFilters()">Clear filters</button>
+        <button class="btn btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="filter-cat" onchange="applyFilters()">
+        <option value="">All categories</option>
+        ${Object.entries(catLabels).map(([k,v])=>`<option value="${k}">${catEmoji[k]} ${v}</option>`).join('')}
+      </select>
+      <input class="filter-input" type="date" id="filter-start" placeholder="From" onchange="applyFilters()" title="From date"/>
+      <input class="filter-input" type="date" id="filter-end" placeholder="To" onchange="applyFilters()" title="To date"/>
+    </div>
+    <div class="expense-list" id="expense-list"></div>
+  `;
+  content.appendChild(section);
+  renderExpenseList();
+}
+
+function applyFilters() {
+  state.filterCategory = document.getElementById('filter-cat')?.value || '';
+  state.filterStart = document.getElementById('filter-start')?.value || '';
+  state.filterEnd = document.getElementById('filter-end')?.value || '';
+  renderExpenseList();
+}
+
+function clearFilters() {
+  state.filterCategory = ''; state.filterStart = ''; state.filterEnd = '';
+  const fc = document.getElementById('filter-cat');
+  const fs = document.getElementById('filter-start');
+  const fe = document.getElementById('filter-end');
+  if (fc) fc.value = '';
+  if (fs) fs.value = '';
+  if (fe) fe.value = '';
+  renderExpenseList();
+}
+
+function renderExpenseList() {
+  const list = document.getElementById('expense-list');
+  if (!list) return;
+  let exps = [...state.expenses];
+  if (state.filterCategory) exps = exps.filter(e => e.category === state.filterCategory);
+  if (state.filterStart) exps = exps.filter(e => e.expenseDate >= state.filterStart);
+  if (state.filterEnd) exps = exps.filter(e => e.expenseDate <= state.filterEnd);
+
+  if (!exps.length) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🧾</div><h4>No expenses found</h4><p>Add your first expense or adjust filters</p></div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  exps.forEach(exp => {
+    const div = document.createElement('div');
+    div.className = 'expense-row';
+    div.innerHTML = `
+      <div class="expense-icon cat-${exp.category}">${catEmoji[exp.category]||'📦'}</div>
+      <div class="expense-info">
+        <h4>${exp.description}</h4>
+        <div class="meta">${exp.expenseDate} · <span class="badge badge-blue">${catLabels[exp.category]||exp.category}</span> · ${exp.splitType} split</div>
+        <div class="expense-splits">
+          ${(exp.splits||[]).map(s => `<span class="split-chip">${s.memberName} ${fmt(s.shareAmount)}</span>`).join('')}
+        </div>
+      </div>
+      <div class="expense-amount">
+        ${fmt(exp.amount)}
+        <div class="payer">Paid by ${exp.paidByName}</div>
+      </div>
+      <div class="expense-actions">
+        <button class="btn btn-danger btn-sm" onclick="deleteExpense(${exp.id})">✕</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function openExpenseModal() {
+  if (!state.members.length) { showToast('Add members first!'); switchTab('members'); return; }
+  document.getElementById('em-desc').value = '';
+  document.getElementById('em-amount').value = '';
+  document.getElementById('em-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('em-cat').value = 'FOOD';
+  document.getElementById('em-splittype').value = 'EQUAL';
+
+  const paidByEl = document.getElementById('em-paidby');
+  paidByEl.innerHTML = state.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+
+  renderSplitOptions();
+  openModal('expense-modal');
+}
+
+function renderSplitOptions() {
+  const splitType = document.getElementById('em-splittype').value;
+  document.getElementById('em-members-group').style.display = splitType === 'EQUAL' ? '' : 'none';
+  document.getElementById('em-exact-group').style.display = splitType === 'EXACT' ? '' : 'none';
+  document.getElementById('em-pct-group').style.display = splitType === 'PERCENTAGE' ? '' : 'none';
+
+  if (splitType === 'EQUAL') {
+    const grid = document.getElementById('em-member-checkboxes');
+    grid.innerHTML = state.members.map(m => `
+      <label class="member-checkbox selected" id="mchk-${m.id}">
+        <input type="checkbox" value="${m.id}" checked onchange="this.closest('label').classList.toggle('selected',this.checked)"/>
+        ${initials(m.name)} ${m.name}
+      </label>
+    `).join('');
+  }
+
+  if (splitType === 'EXACT') {
+    document.getElementById('em-exact-inputs').innerHTML = state.members.map(m => `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="flex:1;font-size:13px">${m.name}</span>
+        <input class="form-input" style="width:120px" type="number" min="0" step="0.01" id="exact-${m.id}" placeholder="0.00"/>
+      </div>
+    `).join('');
+  }
+
+  if (splitType === 'PERCENTAGE') {
+    document.getElementById('em-pct-inputs').innerHTML = state.members.map(m => `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="flex:1;font-size:13px">${m.name}</span>
+        <input class="form-input" style="width:100px" type="number" min="0" max="100" step="0.1" id="pct-${m.id}" placeholder="0"/>
+        <span style="font-size:13px;color:var(--text3)">%</span>
+      </div>
+    `).join('');
+  }
+}
+
+async function saveExpense() {
+  const desc = document.getElementById('em-desc').value.trim();
+  const amount = parseFloat(document.getElementById('em-amount').value);
+  if (!desc) { showToast('Description required'); return; }
+  if (!amount || amount <= 0) { showToast('Valid amount required'); return; }
+
+  const splitType = document.getElementById('em-splittype').value;
+  const body = {
+    description: desc,
+    amount,
+    category: document.getElementById('em-cat').value,
+    paidByMemberId: +document.getElementById('em-paidby').value,
+    splitType,
+    expenseDate: document.getElementById('em-date').value || new Date().toISOString().slice(0,10),
+  };
+
+  if (splitType === 'EQUAL') {
+    const checked = [...document.querySelectorAll('#em-member-checkboxes input:checked')].map(i => +i.value);
+    if (!checked.length) { showToast('Select at least one member'); return; }
+    body.memberIds = checked;
+  } else if (splitType === 'EXACT') {
+    body.exactSplits = state.members.map(m => ({ memberId: m.id, value: parseFloat(document.getElementById('exact-'+m.id).value)||0 })).filter(s=>s.value>0);
+    const total = body.exactSplits.reduce((s,x)=>s+x.value,0);
+    if (Math.abs(total-amount)>0.05) { showToast(`Exact amounts must sum to ${fmt(amount)} (currently ${fmt(total)})`); return; }
+  } else {
+    body.percentageSplits = state.members.map(m => ({ memberId: m.id, value: parseFloat(document.getElementById('pct-'+m.id).value)||0 })).filter(s=>s.value>0);
+    const total = body.percentageSplits.reduce((s,x)=>s+x.value,0);
+    if (Math.abs(total-100)>0.1) { showToast(`Percentages must sum to 100% (currently ${total.toFixed(1)}%)`); return; }
+  }
+
+  await api('POST', `/groups/${state.currentGroupId}/expenses`, body);
+  closeModal('expense-modal');
+  await loadExpenses();
+  await loadGroups();
+
+  // Update stats
+  const g = state.groups.find(g => g.id === state.currentGroupId);
+  const statsEl = document.getElementById('stats-row');
+  if (statsEl && g) {
+    statsEl.querySelectorAll('.stat-val')[0].textContent = fmt(g.totalAmount);
+    statsEl.querySelectorAll('.stat-val')[2].textContent = g.expenseCount;
+    const perPerson = g.memberCount > 0 ? g.totalAmount/g.memberCount : 0;
+    statsEl.querySelectorAll('.stat-val')[3].textContent = fmt(perPerson);
+  }
+
+  renderExpenseList();
+  showToast('Expense added!');
+}
+
+async function deleteExpense(eid) {
+  if (!confirm('Delete this expense?')) return;
+  await api('DELETE', `/groups/${state.currentGroupId}/expenses/${eid}`);
+  await loadExpenses();
+  await loadGroups();
+
+  const g = state.groups.find(g => g.id === state.currentGroupId);
+  const statsEl = document.getElementById('stats-row');
+  if (statsEl && g) {
+    statsEl.querySelectorAll('.stat-val')[0].textContent = fmt(g.totalAmount);
+    statsEl.querySelectorAll('.stat-val')[2].textContent = g.expenseCount;
+    const perPerson = g.memberCount > 0 ? g.totalAmount/g.memberCount : 0;
+    statsEl.querySelectorAll('.stat-val')[3].textContent = fmt(perPerson);
+  }
+
+  renderExpenseList();
+  showToast('Expense removed');
+}
+
+// ─── Settlement Tab ──────────────────────────────────────────────────────────
+async function renderSettlementTab() {
+  const content = document.getElementById('tab-content');
+  const statsEl = document.getElementById('stats-row');
+  content.innerHTML = '<div style="color:var(--text3);text-align:center;padding:40px">Calculating settlements…</div>';
+  if (statsEl) content.prepend(statsEl);
+
+  const data = await api('GET', `/groups/${state.currentGroupId}/settlement`);
+  state.settlement = data;
+
+  const settlEl = content.querySelector('div:last-child') || content;
+  const section = document.createElement('div');
+
+  section.innerHTML = `
+    <div class="section-header" style="margin-bottom:20px">
+      <h3>Settlement Summary</h3>
+      <span class="badge badge-green">Total: ${fmt(data.totalExpenses)}</span>
+    </div>
+    <div class="settlement-section">
+      <div class="settlement-card">
+        <h4>💳 Member Balances</h4>
+        ${!data.balances.length ? '<div style="color:var(--text3);font-size:13px">No members yet</div>' : `
+        <table class="balance-table">
+          <thead><tr><th>Member</th><th>Paid</th><th>Owes</th><th>Balance</th></tr></thead>
+          <tbody>
+            ${data.balances.map(b => `
+              <tr>
+                <td><strong>${b.memberName}</strong></td>
+                <td>${fmt(b.totalPaid)}</td>
+                <td>${fmt(b.totalOwed)}</td>
+                <td class="${b.netBalance >= 0 ? 'positive' : 'negative'}">
+                  ${b.netBalance >= 0 ? '+' : ''}${fmt(b.netBalance)}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`}
+      </div>
+      <div class="settlement-card">
+        <h4>🤝 Who Pays Whom</h4>
+        ${!data.settlements.length
+          ? `<div class="empty-state" style="padding:24px 0"><div class="icon">✅</div><h4>All settled!</h4><p>No outstanding payments</p></div>`
+          : data.settlements.map(t => `
+            <div class="txn-row">
+              <div>
+                <div class="txn-from">${t.fromMemberName}</div>
+                <div style="font-size:11px;color:var(--text3)">owes</div>
+              </div>
+              <div class="txn-arrow">→</div>
+              <div>
+                <div class="txn-to">${t.toMemberName}</div>
+                <div style="font-size:11px;color:var(--text3)">receives</div>
+              </div>
+              <div class="txn-amount">${fmt(t.amount)}</div>
+            </div>
+          `).join('')}
+        ${data.settlements.length ? `<div style="margin-top:12px;font-size:12px;color:var(--text3)">${data.settlements.length} transaction${data.settlements.length>1?'s':''} needed to settle all debts</div>` : ''}
+      </div>
+    </div>
+  `;
+
+  content.innerHTML = '';
+  if (statsEl) content.appendChild(statsEl);
+  content.appendChild(section);
+}
+
+// ─── Init ──────────────────────────────────────────────────────────────────
+(async () => {
+  await loadGroups();
+  if (state.groups.length) selectGroup(state.groups[0].id);
+})();
+</script>
+</body>
+</html>
